@@ -1,46 +1,44 @@
-# Undercover
+<div align="center">
 
-The digital version of the popular social deduction game "Undercover": dark noir/period artwork, `#43544d` semantic accent, mobile-first gameplay, English and French.
+# undercover
 
-## Features
+**Everyone gets a word. Someone is lying. Find them.**
 
-- **Online multiplayer** — FastAPI-authoritative game API with member-filtered views; every player sees only their own role and word.
-- **Private realtime updates** — Supabase Realtime broadcast channels scoped to active game members (`game:<id>`); the client refetches on version gaps, reconnect, and app foreground.
-- **Pass & play** — Local mode for playing on a single device with the same rules as online.
-- **Roles** — Civilians, Undercovers, Mr. White, Jester, and Bodyguard, with explicit resolution rules (completed votes, Mr. White guess, bodyguard protection, vote ties).
-- **Identity & social** — Anonymous quick play, or Google/Discord sign-in for a public profile, friends, and persisted statistics.
-- **Word pairs** — A localized EN/FR pair corpus selected by the server.
-- **Room codes** — Six-character uppercase invite links shared via `?code=<roomCode>`.
+The digital version of the social deduction game Undercover: dark noir artwork, mobile-first, in English and French. Play online with friends, or pass one phone around the table.
 
-## Tech Stack
+![React 19](https://img.shields.io/badge/React-19-000000?style=flat-square&logo=react&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python-7C3AED?style=flat-square)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-7C3AED?style=flat-square)
+![Capacitor](https://img.shields.io/badge/Capacitor-Android-7C3AED?style=flat-square)
 
-- **Frontend**: React 19, Vite, Astryx design system (theme/components), Tailwind for layout utilities, Zustand, i18next (EN/FR)
-- **Backend**: Python, FastAPI, asyncpg, PyJWT (Supabase JWT verification against a cached JWKS)
-- **Data & identity**: Supabase Postgres (authoritative game state, profiles, friendships, results/stats), Supabase Auth (OAuth Google/Discord + anonymous sessions), private Supabase Realtime
-- **Shared**: TypeScript contract package (`shared/`) consumed by client and server views
-- **Mobile**: Capacitor Android packaging
+[Why undercover](#why-undercover) · [What it does](#what-it-does) · [Install](#install) · [How it works](#how-it-works) · [Configuration](#configuration) · [Known limits](#known-limits)
 
-## Architecture at a glance
+**English** · [Français](README.fr.md)
 
-- For online games the browser never trusts local state: every mutation goes to FastAPI, which locks and persists the complete game state in Postgres (`version` incremented) and broadcasts `{roomCode, version}` on a private Realtime channel.
-- Game rules are pure modules on the server (`server-py/src/game/`), mirrored for local play in `client/src/features/local-game/rules.ts`.
-- Supabase RLS keeps profiles, friendships, memberships, and results visible only to their owners; the API uses a service-level Postgres connection for authoritative writes.
+</div>
 
-## Getting Started
+---
 
-### Prerequisites
+## Why undercover
 
-- Node.js & npm
-- Python 3.11+ & pip
-- A Supabase project (Postgres + Auth + Realtime). Variable names only: see `server-py/.env.example` and `DEPLOYMENT.md` — no secrets are versioned.
+The party game works because nobody can prove anything. Online, that means the server has to be the only one who knows: every player sees only their own role and word, and the browser never trusts local state.
 
-### Local development
+## What it does
+
+- **Online multiplayer**: FastAPI-authoritative game API with member-filtered views.
+- **Private realtime updates**: Supabase Realtime broadcast channels scoped to active game members (`game:<id>`). The client refetches on version gaps, reconnect and app foreground.
+- **Pass & play**: local mode on a single device, same rules as online.
+- **Roles**: Civilians, Undercovers, Mr. White, Jester and Bodyguard, with explicit resolution rules (completed votes, Mr. White guess, bodyguard protection, vote ties).
+- **Identity & social**: anonymous quick play, or Google/Discord sign-in for a public profile, friends and persisted statistics.
+- **Word pairs**: a localized EN/FR pair corpus, selected by the server.
+- **Room codes**: six-character uppercase invite links shared via `?code=<roomCode>`.
+
+## Install
+
+Prerequisites: Node.js and npm, Python 3.11+ and pip, a Supabase project (Postgres + Auth + Realtime).
 
 ```bash
-# Install workspace dependencies (client + shared)
 npm install
-
-# Build the shared contract package first
 npm run build --workspace=shared
 
 # Backend (terminal 1)
@@ -55,22 +53,33 @@ cd client
 npm run dev
 ```
 
-`./start.sh` also boots both services (API on :8000, Vite on :5173).
-
-### Tests
+`./start.sh` boots both services (API on :8000, Vite on :5173).
 
 ```bash
 cd server-py && pytest -q
 cd client && npm run test -- --run
-```
-
-### Production builds
-
-```bash
-npm run build                    # shared + client
+npm run build                      # shared + client
 cd client && npm run build:mobile  # Capacitor Android build (APK)
 ```
 
-## Deployment
+## How it works
 
-See `DEPLOYMENT.md` (French) for the full guide: Supabase migrations and OAuth redirects, Render API deployment (`render.yaml`), Vercel for the web client, and `client/deploy.sh` for GitHub Pages. The repository only versiones variable names, never secrets.
+```
+client (React 19, Vite, Astryx, Tailwind, Zustand, i18next)
+  > FastAPI (asyncpg, PyJWT, Supabase JWT checked against a cached JWKS)
+  > Supabase Postgres (authoritative state, version incremented per mutation)
+  > private Realtime broadcast {roomCode, version} > members refetch their view
+```
+
+Game rules are pure modules on the server (`server-py/src/game/`), mirrored for local play in `client/src/features/local-game/rules.ts`. A TypeScript contract package (`shared/`) is consumed by client and server views. Supabase RLS keeps profiles, friendships, memberships and results visible only to their owners; the API uses a service-level Postgres connection for authoritative writes. Semantic accent: `#43544d`.
+
+## Configuration
+
+Variable names only live in the repo: see `server-py/.env.example` and `DEPLOYMENT.md`. No secrets are versioned.
+
+Deployment, full guide in `DEPLOYMENT.md` (French): Supabase migrations and OAuth redirects, Render for the API (`render.yaml`), Vercel for the web client, `client/deploy.sh` for GitHub Pages.
+
+## Known limits
+
+- Online play needs a Supabase project configured end to end (Postgres, Auth, Realtime, OAuth redirects) before the first game.
+- Local pass & play mirrors the server rules in the client: rule changes have to land in both places.
